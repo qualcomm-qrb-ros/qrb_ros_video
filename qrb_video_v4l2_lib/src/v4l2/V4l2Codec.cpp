@@ -433,7 +433,7 @@ bool V4l2Codec::prepareForDispatch(std::shared_ptr<V4l2Buffer> & buf, v4l2_buffe
 bool V4l2Codec::onAcquireBuffer(std::shared_ptr<Buffer> & item)
 {
   item = acquireBuffer();
-  return true;
+  return item != nullptr;
 }
 
 bool V4l2Codec::onQueueBuffer(const std::shared_ptr<Buffer> & item)

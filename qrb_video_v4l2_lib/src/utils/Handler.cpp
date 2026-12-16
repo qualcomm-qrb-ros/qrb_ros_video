@@ -36,7 +36,7 @@ std::shared_ptr<Message> Handler::obtainMessage(int what)
   return msg;
 }
 
-int32_t Handler::sendMessage(std::shared_ptr<Message> & message)
+int32_t Handler::sendMessage(std::shared_ptr<Message> & message, std::chrono::milliseconds timeout)
 {
   if (not(message->flags & Flags::SYNC)) {
     message->flags = Flags::SYNC;
@@ -48,11 +48,10 @@ int32_t Handler::sendMessage(std::shared_ptr<Message> & message)
   if (message->flags & Flags::SYNC) {
     LOGI("wait for msg done");
     auto future = message->promise.get_future();
-    if (future.wait_for(std::chrono::milliseconds(100)) == std::future_status::ready) {
+    if (future.wait_for(timeout) == std::future_status::ready) {
       result = future.get();
     } else {
       LOGE("wait for msg done timeout");
-      result = 0;
     }
   }
 

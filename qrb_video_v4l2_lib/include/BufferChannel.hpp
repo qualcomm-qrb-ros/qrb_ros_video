@@ -8,6 +8,7 @@
 #ifndef QRB_VIDEO_V4L2__BUFFERCHANNEL_HPP_
 #define QRB_VIDEO_V4L2__BUFFERCHANNEL_HPP_
 
+#include <chrono>
 #include <memory>
 
 #include "Buffer.hpp"
@@ -41,6 +42,8 @@ public:
 class BufferChannel : public VideoCodec, public Handler
 {
 public:
+  static constexpr std::chrono::milliseconds kSyncTimeout{ 5000 };
+
   // Payload for MSG_ERROR, carried through Message::data.
   struct ErrorInfo
   {

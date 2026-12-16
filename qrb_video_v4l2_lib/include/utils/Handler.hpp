@@ -9,6 +9,7 @@
 #define QRB_VIDEO_V4L2__HANDLER_HPP_
 
 #include <any>
+#include <chrono>
 #include <future>
 
 namespace qrb::video_v4l2
@@ -37,7 +38,10 @@ public:
 
   std::shared_ptr<Message> obtainMessage(int what);
 
-  int32_t sendMessage(std::shared_ptr<Message> & msg);
+  static constexpr std::chrono::milliseconds kDefaultSyncTimeout{ 100 };
+
+  int32_t sendMessage(std::shared_ptr<Message> & msg,
+      std::chrono::milliseconds timeout = kDefaultSyncTimeout);
 
   bool sendMessageAsync(std::shared_ptr<Message> & msg);
 

@@ -7,7 +7,9 @@
 
 #include "BufferChannel.hpp"
 
+#include <algorithm>
 #include <cassert>
+#include <chrono>
 #include <thread>
 
 #include "Log.hpp"
@@ -18,15 +20,23 @@ bool BufferChannel::queueBuffer(const std::shared_ptr<Buffer> & item)
 {
   auto msg = this->obtainMessage(MSG_QUEUE_BUFFER);
   msg->data = item;
-  return this->sendMessage(msg);
+  return this->sendMessage(msg, kSyncTimeout);
 }
 
 std::shared_ptr<Buffer> BufferChannel::acquireBuffer()
 {
-  auto msg = this->obtainMessage(MSG_ACQUIRE_BUFFER);
-  msg->data = std::shared_ptr<Buffer>();
-  this->sendMessage(msg);
-  return std::any_cast<std::shared_ptr<Buffer> >(msg->data);
+  using namespace std::chrono;
+  const auto deadline = steady_clock::now() + kSyncTimeout;
+  do {
+    auto msg = this->obtainMessage(MSG_ACQUIRE_BUFFER);
+    msg->data = std::shared_ptr<Buffer>();
+    const auto remaining = duration_cast<milliseconds>(deadline - steady_clock::now());
+    if (this->sendMessage(msg, std::max(remaining, milliseconds(1)))) {
+      return std::any_cast<std::shared_ptr<Buffer> >(msg->data);
+    }
+    std::this_thread::sleep_for(milliseconds(2));
+  } while (steady_clock::now() < deadline);
+  return nullptr;
 }
 
 bool BufferChannel::dispatchBuffer(const std::shared_ptr<Buffer> & item)
@@ -40,15 +50,13 @@ bool BufferChannel::configure(const Setting & s)
 {
   auto msg = this->obtainMessage(MSG_CONFIGURE);
   msg->data = s;
-  this->sendMessage(msg);
-  return true;
+  return this->sendMessage(msg, kSyncTimeout) != 0;
 }
 
 bool BufferChannel::start()
 {
   auto msg = this->obtainMessage(MSG_START);
-  this->sendMessage(msg);
-  return true;
+  return this->sendMessage(msg, kSyncTimeout) != 0;
 }
 
 bool BufferChannel::stop()
