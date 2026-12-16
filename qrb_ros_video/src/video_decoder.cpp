@@ -5,6 +5,8 @@
 **************************************************************************************************
 */
 
+#include <unistd.h>
+
 #include <Decoder.hpp>
 #include <qrb_ros_transport_image_type/image.hpp>
 #include <sensor_msgs/msg/compressed_image.hpp>
@@ -135,9 +137,15 @@ protected:
   template <typename T, std::enable_if_t<std::is_same_v<transport::type::Image, T>, bool> = true>
   bool publish_message_(std::shared_ptr<Buffer> item)
   {
-    auto destroy_callback = [buf = item](auto * p) {
+    const int dup_fd = dup(item->fd());
+    if (dup_fd < 0) {
+      RCLCPP_ERROR(this->get_logger(), "failed to dup dmabuf fd %d", item->fd());
+      return false;
+    }
+    auto destroy_callback = [buf = item, dup_fd](auto * p) {
       // in case of destroying DmaBuffer, VideoCodec buffer is returned.
       delete p;
+      close(dup_fd);
     };
     auto msg = std::make_unique<Type>();
     msg->header.stamp.sec = item->timestamp.tv_sec;
@@ -149,7 +157,7 @@ protected:
     auto fd = item->fd();
     size_t image_size = item->size();
     msg->dmabuf = std::shared_ptr<lib_mem_dmabuf::DmaBuffer>(
-        new lib_mem_dmabuf::DmaBuffer(dup(fd), image_size), destroy_callback);
+        new lib_mem_dmabuf::DmaBuffer(dup_fd, image_size), destroy_callback);
     msg->dmabuf->set_auto_release(false);
     msg->encoding = this->pixel_format;
     this->publisher->publish(std::move(msg));
