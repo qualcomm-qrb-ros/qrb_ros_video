@@ -32,14 +32,6 @@ target_compile_features(ros2video_component PUBLIC c_std_99 cxx_std_17)  # Requi
 target_link_directories(ros2video_component PRIVATE $<TARGET_LINKER_FILE_DIR:v4l2codecs>)
 set_target_properties(ros2video_component PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION 1)
 target_link_libraries(ros2video_component v4l2codecs)
-ament_target_dependencies(
-  ros2video_component
-  "std_msgs"
-  "sensor_msgs"
-  "rclcpp"
-  "rclcpp_components"
-  "qrb_video_v4l2_lib"
-)
 
 rclcpp_components_register_nodes(
   ros2video_component
@@ -56,7 +48,7 @@ pkg_check_modules(gstreamer REQUIRED gstreamer-1.0 gstreamer-base-1.0
                                     gstreamer-video-1.0 gstreamer-app-1.0 
                                     gstreamer-allocators-1.0 gstreamer-pbutils-1.0)
 
-include_directories(gstreamer_INCLUDE_DIRS)
+include_directories(${gstreamer_INCLUDE_DIRS})
 
 # Add test components library
 ament_auto_add_library(test_components SHARED 
@@ -67,14 +59,7 @@ target_include_directories(test_components PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/test/include>
   $<INSTALL_INTERFACE:test/include>)
 target_compile_features(test_components PUBLIC cxx_std_17)
-ament_target_dependencies(
-  test_components
-  "std_msgs"
-  "sensor_msgs"
-  "rclcpp"
-  "rclcpp_components"
-  "gstreamer"
-)
+target_include_directories(test_components PUBLIC ${gstreamer_INCLUDE_DIRS})
 target_link_libraries(test_components ${gstreamer_LIBRARIES})
 target_link_directories(test_components PRIVATE $<TARGET_LINKER_FILE_DIR:v4l2codecs>)
 set_target_properties(test_components PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION 1)
